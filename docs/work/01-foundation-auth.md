@@ -10,14 +10,15 @@ Boot a minimal RTL Persian serverless web app connected to Supabase with locked-
   - Toman integer formatter (`1,550,000`) with LTR display.
 - **Auth & Security:**
   - Email + Password login screen only (no signup UI).
-  - `allowed_users` table (`email TEXT PRIMARY KEY`, `created_at`) + SQL helper `is_allowed_user()` used in RLS policies on every table.
-- **Dynamic Settings Tables & CRUD UI:**
-  1. **`accounts`:** `id`, `name`, `kind` (`operating` | `platform_wallet` | `petty_cash`), `payment_method` (`کارت‌خوان (پوز)` | `کارت‌به‌کارت` | `پرداخت آنلاین پلتفرم` | `تنخواه` | `سایر`), `tax_status` (`مشمول مالیات` | `غیرمشمول`), `platform_code` (nullable: `snappfood` | `tapsifood`), `is_active`, `notes`.
+  - `allowed_user` table (`email TEXT PRIMARY KEY`, `created_at`) + SQL helper `is_allowed_user()` used in RLS policies on every table.
+- **Dynamic Settings Tables & CRUD UI (all table names singular, all PG enums English `snake_case`):**
+  1. **`account`:** `id`, `name` (unique), `type` (PG enum `account_type`: `operating` | `platform_wallet` | `petty_cash`), `tax_status` (PG enum `tax_status`: `taxable` | `non_taxable`), `is_active`, `notes`, `created_at`, `updated_at`.
      - Zero hardcoded personal bank names in migrations. Start empty with a clear onboarding prompt in Settings.
-  2. **`sales_channels`:** `id`, `name` (unique), `platform_code` (nullable: `in_person` | `snappfood` | `tapsifood`), `default_commission_pct` (NUMERIC, default `0`), `is_active`.
-     - Seed only generic defaults (`حضوری`, `اسنپ‌فود`, `تپسی‌فود`); user can add/edit channels without migrations.
-  3. **`app_settings`:** Key-value or single-row config storing `tax_reserve_rate` (default `0.12`) and `default_working_days` (default `30`).
+     - Note: Payment method (`pos`, `card_to_card`, `website`, `platform_online`, `cash`, `other`) belongs on `order` (PRD 03), not `account`, since one bank account can receive multiple payment methods.
+  2. **`sales_channel`:** `id`, `name` (unique), `code` (nullable PG enum `channel_code`: `in_store` | `website` | `snappfood` | `tapsifood`), `default_account_id` (nullable FK -> `account`), `default_commission_pct` (NUMERIC, default `0`), `is_active`, `created_at`, `updated_at`.
+     - Seed only generic defaults (`حضوری` / `in_store`, `اسنپ‌فود` / `snappfood`, `تپسی‌فود` / `tapsifood`); user can add/edit channels (e.g., future website with `code = 'website'`) and assign optional default destination accounts without migrations.
+  3. **`app_setting`:** Single-row config storing `estimated_income_tax_rate` (NUMERIC `0`..`1`, default `0.1200` for dashboard virtual tax reserve) and `default_working_days` (INT `1`..`31`, default `26` — simple monthly working-day count for PRD 06 daily sales pacing), `created_at`, `updated_at`.
 
 ## Acceptance Criteria
 - Unauthenticated or non-allowlisted requests to Supabase return 0 rows on every table.
-- User can log in, navigate all placeholder pages in RTL Persian, and create/edit/deactivate accounts, channels, and app settings.
+- User can log in, navigate all placeholder pages in RTL Persian, and create/edit/deactivate accounts, sales channels, and app settings.

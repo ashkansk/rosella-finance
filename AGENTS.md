@@ -12,6 +12,10 @@ Minimal, fast, serverless web app for managing the finances of **Rosella Lasagna
 - **Currency:** Iranian Toman (`تومان`). Store ALL monetary amounts as **PostgreSQL `BIGINT` integers** (never floats). Format with thousand separators (`#,##0`) and LTR numeric alignment.
 - **Modularity:** Keep pure financial calculation functions in `src/lib/finance/` (decoupled from UI/DB) so this module can later merge into Rosella's core platform.
 - **Anti-Overengineering Rule:** Build only what the active PRD specifies. No multi-tenancy, no complex RBAC matrices, no premature abstractions.
+- **Database Schema Conventions:**
+  - **Singular table names:** ALL PostgreSQL table names MUST be singular (non-plural), e.g., `allowed_user`, `account`, `sales_channel`, `app_setting`, `"order"` (quote reserved SQL keywords like `"order"` in raw SQL migrations).
+  - **English PostgreSQL enums:** ALL fixed enums MUST be defined as PostgreSQL `ENUM` types using English `snake_case` values (never Persian strings in DB columns). Map English enum codes to Persian (`fa-IR`) display labels in `src/lib/finance/`.
+  - **Standard timestamps:** Every table includes `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`; mutable tables also include `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`.
 - **Separation of Logic & Appearance:** Keep UI clean, neutral, and functional. Do **not** invent custom color systems, theming, or custom highlighting rules — visual styling, custom colors, and advanced report highlighting will be planned separately in a later phase.
 
 ## 3. Mandatory Workflow (PRD -> Plan -> Approve -> Implement)
@@ -27,12 +31,12 @@ Strictly follow this 4-step loop for every PRD in `docs/prds/`:
 4. **VERIFY:** Report completion against the PRD's acceptance criteria and note any manual steps required (e.g., applying SQL migrations in Supabase).
 
 ## 4. Non-Negotiable Security Rules
-- **RLS on every table:** Every SQL migration creating a table MUST enable Row-Level Security (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`) and restrict `SELECT/INSERT/UPDATE/DELETE` strictly to authenticated users whose email exists in the `allowed_users` table (via a reusable SQL helper function `is_allowed_user()`).
+- **RLS on every table:** Every SQL migration creating a table MUST enable Row-Level Security (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`) and restrict `SELECT/INSERT/UPDATE/DELETE` strictly to authenticated users whose email exists in the `allowed_user` table (via a reusable SQL helper function `is_allowed_user()`).
 - **No public signup UI:** Login screen only (Email + Password). Public signups must be disabled in Supabase Auth.
 - **No hardcoded user emails or secrets:** Never hardcode personal emails, bank account names, or secrets in code or SQL migrations. Only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` may exist in frontend `.env`.
 - **Client-side file parsing:** Parse platform `.xlsx` exports strictly in the browser (`xlsx` library). Never send raw files to external APIs.
 
 ## 5. No-Hardcoding Rule
 Never hardcode business-specific master data in code or SQL logic:
-- **User-managed in DB:** Allowed user emails, financial accounts, transaction subcategories, sales channels, menu items, ingredients, recipes, tax reserve rate, default commission %, and monthly targets.
-- **System-level fixed enums (logic-bearing only):** `account.kind`, `order.service_type`, `transaction.tx_type`, `transaction_category.system_tag`, and `cashflow_item.bucket`. All business logic must branch on these semantic codes, never on display names.
+- **User-managed in DB:** Allowed user emails, financial accounts, transaction subcategories, sales channels, menu items, ingredients, recipes, `estimated_income_tax_rate`, default commission %, and monthly targets.
+- **System-level fixed enums (logic-bearing only, English `snake_case` PG `ENUM`s):** `account.type`, `account.tax_status`, `sales_channel.code`, `order.service_type`, `order.payment_method`, `transaction.tx_type`, `transaction_category.system_tag`, `cashflow_item.bucket`, and `cashflow_item.status`. All business logic must branch on these semantic codes, never on display names.
