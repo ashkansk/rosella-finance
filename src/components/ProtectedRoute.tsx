@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { LogOut, ShieldAlert } from 'lucide-react';
+import { LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { isSupabaseConfigured } from '../lib/supabase';
 
@@ -26,9 +26,13 @@ VITE_SUPABASE_ANON_KEY=your-anon-public-key`}
 
 export function AccessDeniedScreen({
   email,
+  errorDetail,
+  onRetry,
   onSignOut,
 }: {
   email?: string | null;
+  errorDetail?: string | null;
+  onRetry?: () => void;
   onSignOut: () => Promise<void>;
 }) {
   return (
@@ -37,30 +41,67 @@ export function AccessDeniedScreen({
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
           <ShieldAlert className="h-6 w-6" />
         </div>
-        <h1 className="text-lg font-bold text-neutral-900">عدم دسترسی به سامانه</h1>
-        <p className="mt-2 text-sm leading-6 text-neutral-600">
-          حساب کاربری شما در فهرست کاربران مجاز (<code dir="ltr" className="rounded bg-neutral-100 px-1 py-0.5 text-xs">allowed_user</code>) ثبت نشده است.
-        </p>
+        <h1 className="text-lg font-bold text-neutral-900">
+          {errorDetail ? 'خطا در بررسی دسترسی' : 'عدم دسترسی به سامانه'}
+        </h1>
+        {errorDetail ? (
+          <>
+            <p className="mt-2 text-sm leading-6 text-neutral-600">
+              بررسی عضویت در جدول{' '}
+              <code dir="ltr" className="rounded bg-neutral-100 px-1 py-0.5 text-xs">
+                allowed_user
+              </code>{' '}
+              با خطا مواجه شد:
+            </p>
+            <p
+              dir="ltr"
+              className="mt-3 break-words rounded-md border border-red-200 bg-red-50 px-3 py-2 text-left text-xs text-red-700"
+            >
+              {errorDetail}
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-sm leading-6 text-neutral-600">
+            حساب کاربری شما در فهرست کاربران مجاز (
+            <code dir="ltr" className="rounded bg-neutral-100 px-1 py-0.5 text-xs">
+              allowed_user
+            </code>
+            ) ثبت نشده است.
+          </p>
+        )}
         {email && (
           <p dir="ltr" className="mt-3 rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
             {email}
           </p>
         )}
-        <button
-          type="button"
-          onClick={() => void onSignOut()}
-          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
-        >
-          <LogOut className="h-4 w-4" />
-          <span>خروج از حساب</span>
-        </button>
+        <div className="mt-5 flex flex-col gap-2">
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>بررسی مجدد</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void onSignOut()}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>خروج از حساب</span>
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
 export function ProtectedRoute() {
-  const { session, user, isAllowed, loading, signOut } = useAuth();
+  const { session, user, isAllowed, allowlistError, loading, signOut, retryAllowlistCheck } =
+    useAuth();
 
   if (!isSupabaseConfigured) {
     return <SupabaseSetupNotice />;
@@ -79,7 +120,14 @@ export function ProtectedRoute() {
   }
 
   if (!isAllowed) {
-    return <AccessDeniedScreen email={user?.email} onSignOut={signOut} />;
+    return (
+      <AccessDeniedScreen
+        email={user?.email}
+        errorDetail={allowlistError}
+        onRetry={retryAllowlistCheck}
+        onSignOut={signOut}
+      />
+    );
   }
 
   return <Outlet />;

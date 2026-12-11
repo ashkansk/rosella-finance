@@ -5,7 +5,8 @@ import { isSupabaseConfigured } from '../lib/supabase';
 import { AccessDeniedScreen, SupabaseSetupNotice } from '../components/ProtectedRoute';
 
 export function LoginPage() {
-  const { session, user, isAllowed, loading, signIn, signOut } = useAuth();
+  const { session, user, isAllowed, allowlistError, loading, signIn, signOut, retryAllowlistCheck } =
+    useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -28,7 +29,14 @@ export function LoginPage() {
   }
 
   if (session && !isAllowed) {
-    return <AccessDeniedScreen email={user?.email} onSignOut={signOut} />;
+    return (
+      <AccessDeniedScreen
+        email={user?.email}
+        errorDetail={allowlistError}
+        onRetry={retryAllowlistCheck}
+        onSignOut={signOut}
+      />
+    );
   }
 
   async function handleSubmit(event: FormEvent) {
