@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './hooks/useAuth';
 import { LoginPage } from './pages/LoginPage';
+import { MenuPage } from './pages/MenuPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -62,15 +63,7 @@ export function App() {
                     />
                   }
                 />
-                <Route
-                  path="/menu"
-                  element={
-                    <PlaceholderPage
-                      title="منو و بهای تمام‌شده"
-                      description="مدیریت مواد اولیه، رسپی‌ها و محاسبه بهای تمام‌شده اقلام منو."
-                    />
-                  }
-                />
+                <Route path="/menu" element={<MenuPage />} />
                 <Route
                   path="/cashflow"
                   element={

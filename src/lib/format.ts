@@ -47,6 +47,39 @@ export function parseTomanInput(input: string, options?: ParseTomanOptions): num
   return Object.is(parsed, -0) ? 0 : parsed;
 }
 
+export interface ParseDecimalOptions {
+  maxDecimals?: number;
+  allowZero?: boolean;
+}
+
+/**
+ * Parses a positive (or optionally zero) decimal string supporting Persian/Arabic digits
+ * and decimal separator (٫). Returns null if empty or invalid.
+ */
+export function parseDecimalInput(input: string, options?: ParseDecimalOptions): number | null {
+  const maxDecimals = options?.maxDecimals ?? 4;
+  const allowZero = options?.allowZero ?? false;
+
+  const normalized = normalizeDigits(input)
+    .replace(/\u066B/g, '.')
+    .replace(/[,\u066C\s_]/g, '')
+    .trim();
+
+  if (!normalized) return null;
+
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(normalized);
+  if (!match) return null;
+
+  const fraction = match[2] ?? '';
+  if (fraction.length > maxDecimals) return null;
+
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed)) return null;
+  if (allowZero ? parsed < 0 : parsed <= 0) return null;
+
+  return parsed;
+}
+
 /**
  * Formats a percentage value (0..100 scale, e.g. 12.5 -> "12.5%").
  */

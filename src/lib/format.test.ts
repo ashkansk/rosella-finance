@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatPercent,
   formatToman,
+  parseDecimalInput,
   parseTomanInput,
   percentToRate,
   rateToPercent,
@@ -47,5 +48,16 @@ describe('format utilities', () => {
     expect(formatPercent(12)).toBe('12%');
     expect(formatPercent(12.5)).toBe('12.5%');
     expect(formatPercent(12.345)).toBe('12.35%');
+  });
+
+  it('parses decimal quantities with Persian/Arabic digits and enforces constraints', () => {
+    expect(parseDecimalInput('12.5')).toBe(12.5);
+    expect(parseDecimalInput('۱۸۰')).toBe(180);
+    expect(parseDecimalInput('۰٫۲۵')).toBe(0.25);
+    expect(parseDecimalInput('3.2', { maxDecimals: 2 })).toBe(3.2);
+    expect(parseDecimalInput('0')).toBeNull();
+    expect(parseDecimalInput('0', { allowZero: true })).toBe(0);
+    expect(parseDecimalInput('-1.5')).toBeNull();
+    expect(parseDecimalInput('1.23456', { maxDecimals: 4 })).toBeNull();
   });
 });
